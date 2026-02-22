@@ -4,6 +4,7 @@ import { getMockFeatureSnapshot } from "./mock-data";
 import { matchStories } from "./feature-match";
 import {
   getMilestoneStats,
+  getProjectById,
   getProjectBySlug,
   listMilestones,
   listUserStories,
@@ -16,7 +17,10 @@ export type FeatureSnapshotOptions = {
   featureName: string;
   useMocks: boolean;
   taigaToken?: string;
+  taigaProjectId?: number;
+  taigaProjectSlug?: string;
   githubToken?: string;
+  githubRepoFullName?: string;
 };
 
 export async function loadFeatureSnapshot(
@@ -30,7 +34,9 @@ export async function loadFeatureSnapshot(
     throw new Error("Taiga auth token is missing.");
   }
 
-  const project = await getProjectBySlug(options.taigaToken);
+  const project = options.taigaProjectId
+    ? await getProjectById(options.taigaToken, options.taigaProjectId)
+    : await getProjectBySlug(options.taigaToken, options.taigaProjectSlug);
   const [openMilestones, closedMilestones, stories] = await Promise.all([
     listMilestones(options.taigaToken, project.id, false),
     listMilestones(options.taigaToken, project.id, true),
@@ -46,7 +52,7 @@ export async function loadFeatureSnapshot(
   const matchResult = matchStories(options.featureName, mappedStories);
 
   const commits = options.githubToken
-    ? await listCommits(options.githubToken, options.featureName)
+    ? await listCommits(options.githubToken, options.featureName, options.githubRepoFullName)
     : [];
 
   return {

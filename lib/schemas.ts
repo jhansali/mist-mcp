@@ -28,6 +28,20 @@ export const commitSchema = z.object({
   url: z.string(),
 });
 
+export const taigaProjectSchema = z.object({
+  id: z.number(),
+  name: z.string(),
+  slug: z.string(),
+});
+
+export const githubRepoSchema = z.object({
+  id: z.number(),
+  fullName: z.string(),
+  name: z.string(),
+  owner: z.string(),
+  private: z.boolean(),
+});
+
 export const featureProgressPropsSchema = z.object({
   featureName: z.string(),
   percentComplete: z.number(),
@@ -54,3 +68,19 @@ export const featureProgressPropsSchema = z.object({
 });
 
 export type FeatureProgressProps = z.infer<typeof featureProgressPropsSchema>;
+
+export const projectSetupPropsSchema = z.object({
+  current: z
+    .object({
+      taigaProjectId: z.number(),
+      taigaProjectSlug: z.string(),
+      taigaProjectName: z.string(),
+      githubRepoFullName: z.string().optional(),
+      githubRepoName: z.string().optional(),
+    })
+    .nullable(),
+  taigaConnected: z.boolean(),
+  githubConnected: z.boolean(),
+});
+
+export type ProjectSetupProps = z.infer<typeof projectSetupPropsSchema>;

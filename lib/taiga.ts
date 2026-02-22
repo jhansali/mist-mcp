@@ -27,8 +27,14 @@ type TaigaUserStory = {
   modified_date?: string;
 };
 
+type TaigaUser = {
+  id: number;
+  username?: string;
+  full_name?: string;
+};
+
 const baseUrl = process.env.TAIGA_BASE_URL ?? "https://api.taiga.io";
-const projectSlug = process.env.TAIGA_PROJECT_SLUG ?? "";
+const defaultProjectSlug = process.env.TAIGA_PROJECT_SLUG ?? "";
 
 const projectCache = new Map<string, TaigaProject>();
 
@@ -60,23 +66,47 @@ async function taigaFetch<T>(path: string, token: string, params?: Record<string
 }
 
 export function getTaigaProjectSlug(): string {
-  return projectSlug;
+  return defaultProjectSlug;
 }
 
-export async function getProjectBySlug(token: string): Promise<TaigaProject> {
-  if (!projectSlug) {
+export async function getProjectBySlug(token: string, slug?: string): Promise<TaigaProject> {
+  const targetSlug = slug ?? defaultProjectSlug;
+  if (!targetSlug) {
     throw new Error("TAIGA_PROJECT_SLUG is not configured.");
   }
 
-  const cached = projectCache.get(projectSlug);
+  const cached = projectCache.get(targetSlug);
   if (cached) return cached;
 
   const project = await taigaFetch<TaigaProject>("/api/v1/projects/by_slug", token, {
-    slug: projectSlug,
+    slug: targetSlug,
   });
 
-  projectCache.set(projectSlug, project);
+  projectCache.set(targetSlug, project);
   return project;
+}
+
+export async function getProjectById(token: string, projectId: number): Promise<TaigaProject> {
+  const cacheKey = String(projectId);
+  const cached = projectCache.get(cacheKey);
+  if (cached) return cached;
+
+  const project = await taigaFetch<TaigaProject>(`/api/v1/projects/${projectId}`, token);
+  projectCache.set(cacheKey, project);
+  return project;
+}
+
+export async function listProjects(
+  token: string,
+  options?: { memberId?: number }
+): Promise<TaigaProject[]> {
+  return taigaFetch<TaigaProject[]>("/api/v1/projects", token, {
+    member: options?.memberId,
+  });
+}
+
+export async function getCurrentUser(token: string): Promise<TaigaUser> {
+  return taigaFetch<TaigaUser>("/api/v1/users/me", token);
 }
 
 export async function listMilestones(token: string, projectId: number, closed?: boolean) {
